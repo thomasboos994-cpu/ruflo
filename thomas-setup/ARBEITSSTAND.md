@@ -6,12 +6,16 @@ Vorgabe: 0 Euro, keine neuen kostenpflichtigen Dienste, Bedienung deutsch und Ta
 - Ruflo CLI-Installation: bestanden, GitHub Actions Run 49432288137.
 - Initialisierung des Testprojekts: bestanden, Run 49432710457.
 - Isolierter FreeLLMAPI-HTTP-Test einschließlich Ablehnung ungültiger Schlüssel: Job 152163231301 erfolgreich.
-- Ruflo-MCP-Handshake und Tool-Inventar: Job 152163231697 erfolgreich. Der übergeordnete Lauf 49433174152 war beim letzten Abruf noch in Abschlussverarbeitung.
+- Ruflo-MCP-Handshake und Tool-Inventar: Job 152163231697 erfolgreich. Der übergeordnete Lauf 49433174152 ist vollständig erfolgreich; das MCP-Inventar enthält 400 Werkzeuge.
 - FreeLLMAPI auf Railway: am 15.12. online, 1 laufende Instanz, keine gemeldeten Fehler; keine öffentliche Domain. Konfiguration enthält OPENROUTER_API_KEY und ENCRYPTION_KEY als Variablennamen, Werte nicht abgerufen. Kein persistentes Volume.
 - Railway: Testtarif, aktuelle Rechnung 0 USD, Guthaben 4,49 USD bei vorheriger Abfrage. Keine Garantie für kostenlosen Dauerbetrieb nach Testende.
 
+- Automatisierte lokale Bedienoberflächen-Tests bestanden (Run 49433688151, panel-smoke): deutsche Beschriftungen, Statusregion, Ablehnung fremder Origins, Verhalten bei fehlender Installation, Stopp ohne Prozess. Python-Syntaxprüfung bestanden. Kein realer TalkBack-Test und kein produktiver Serverbetrieb.
+- Sicherheits-/Gateway-Test im erneuten Lauf 49433688151 bestanden. Wiederholung des CLI-Tests beim letzten Abruf noch in Arbeit.
+
 ## Gesicherte Dateien
 - README.md: Einrichtungshinweise (Konfiguration noch nicht live verifiziert).
+- test_control_panel.py: automatisierte Offline-Tests.
 - control_panel.py: lokaler barrierearmer Start-/Stopp-Prototyp; nicht bereitgestellt, nicht mit TalkBack geprüft, steuert MCP-Prozess, keine aktive Agentengruppe.
 - check_gateway.py: lesender Modellkatalog-Test mit Unified API Key; keine Inferenz. Noch nicht gegen produktive Instanz ausgeführt.
 - ../.github/workflows/thomas-free-install-test.yml: automatisierte Tests.
