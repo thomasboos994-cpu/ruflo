@@ -1,28 +1,25 @@
 # Ruflo – kostenlose persönliche Einrichtung
 
-Status: Testkonfiguration, keine produktive Verbindung bestätigt.
+Status: Testkonfiguration; keine produktive KI-Verbindung bestätigt.
 
 ## Verbindung
 
-FreeLLMAPI und Ruflo auf demselben privaten Netzwerk betreiben. FreeLLMAPI nicht ohne geprüfte Authentifizierung öffentlich freigeben. Der Router braucht einen eigenen Unified API Key (nicht den OpenRouter-Schlüssel). Keine Schlüssel im Repository speichern.
+FreeLLMAPI und Ruflo in einem vertrauenswürdigen privaten Netzwerk betreiben. FreeLLMAPI nicht ohne geprüfte Authentifizierung öffentlich freigeben. Der Router braucht einen eigenen Unified API Key (nicht den OpenRouter-Schlüssel). Keine Schlüssel im Repository speichern.
 
-```sh
-export RUFLO_PROVIDER=openrouter
-export OPENROUTER_BASE_URL=http://127.0.0.1:3001
-export OPENROUTER_DEFAULT_MODEL=auto
-# OPENROUTER_API_KEY über lokale sichere Umgebung mit Unified API Key belegen.
-```
+Die API-Adresse ist nach offizieller Dokumentation `http://localhost:3001/v1` für eine lokale Installation. Für Railway sind der private Host `freellmapi.railway.internal`, Port und Netzwerkpfad vor Nutzung zu prüfen.
 
-Für Railway wäre der private Host `freellmapi.railway.internal` zu prüfen; der Port ist installationsabhängig. `auto` erst nach Prüfung der freigegebenen kostenlosen Modelle aktivieren. Keine bezahlten Fallbacks erlauben. Agenten explizit mit Provider `openrouter` starten; Hintergrundarbeiter können ein separates Claude-CLI-Setup benötigen.
+Zuerst den lesenden Test `check_gateway.py` mit `FREELLMAPI_BASE_URL` und `FREELLMAPI_UNIFIED_KEY` in einer sicheren Laufzeitumgebung ausführen. Er sendet keine Modellanfragen. Ein `:free`-Namenszusatz allein garantiert keine Nullkosten.
+
+Erst wenn der konkrete Anbieter, Modellpreis, harte Kostenbegrenzung und sämtliche Fallbacks geprüft sind, die Ruflo-Provider-Konfiguration aktivieren. Kein `auto` als Standardmodell und keine bezahlten Fallbacks. Fehlt eine sichere Konfiguration, keine Inferenz starten. Die konkreten Ruflo-Providerparameter müssen mit der eingesetzten Version verifiziert werden.
 
 ## Kosten und Betrieb
 
-Keine kostenpflichtigen Anbieter, keine bezahlten Fallbacks, keine neuen Cloud-Abos. Bei fehlender Kostenabsicherung keinen Dauerbetrieb aktivieren. FreeLLMAPI hat derzeit keinen persistenten Datenträger auf Railway: vor Änderungen Datensicherung und Persistenz prüfen.
+Keine neuen Cloud-Abos. Bei fehlender Kostenabsicherung keinen Dauerbetrieb aktivieren. FreeLLMAPI hat derzeit keinen persistenten Datenträger auf Railway: vor Änderungen Datensicherung und Persistenz prüfen.
 
 ## Bedienung
 
-Deutsch, TalkBack, große beschriftete Schaltflächen, keine Wischpflicht. Eine spätere Steueroberfläche muss echten Status vorlesen, Start/Stop an den Server anbinden und Zugangsdaten ausschließlich serverseitig halten. Derzeit ist keine produktive Steueroberfläche vorhanden.
+Deutsch, TalkBack, große beschriftete Schaltflächen, keine Wischpflicht. `control_panel.py` ist ein lokaler MCP-Prozesssteuerungs-Prototyp, kein Agenten-Dashboard. Eine spätere Steueroberfläche muss echten Status vorlesen, Start/Stop an den Server anbinden und Zugangsdaten ausschließlich serverseitig halten. Derzeit ist keine produktive Steueroberfläche vorhanden.
 
 ## Quellen
-- https://github.com/tashfeenahmed/freellmapi
-- https://github.com/ruvnet/ruflo/discussions/4670
+- https://github.com/tashfeenahmed/freellmapi/blob/main/docs/en/clients/01-agent-clients.md
+- https://github.com/ruvnet/ruflo
