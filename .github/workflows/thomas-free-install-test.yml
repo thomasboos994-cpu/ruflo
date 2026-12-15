@@ -86,3 +86,17 @@ jobs:
           echo "Invalid-key HTTP status: $code"
           test "$code" = 401 || test "$code" = 403
           echo "Gateway reachable; invalid credentials rejected; no inference calls made."
+  panel-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test local controls without AI calls
+        run: |
+          cd thomas-setup
+          python3 -m py_compile control_panel.py check_gateway.py
+          python3 -m unittest -v test_control_panel
