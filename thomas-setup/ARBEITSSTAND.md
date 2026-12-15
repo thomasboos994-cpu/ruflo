@@ -1,0 +1,22 @@
+# Arbeitsstand – 15.12.2026
+
+Vorgabe: 0 Euro, keine neuen kostenpflichtigen Dienste, Bedienung deutsch und TalkBack-freundlich. Originalzweig main unverändert.
+
+## Nachweise
+- Ruflo CLI-Installation: bestanden, GitHub Actions Run 49432288137.
+- Initialisierung des Testprojekts: bestanden, Run 49432710457.
+- Isolierter FreeLLMAPI-HTTP-Test einschließlich Ablehnung ungültiger Schlüssel: Job 152163231301 erfolgreich.
+- Ruflo-MCP-Handshake und Tool-Inventar: Job 152163231697 erfolgreich. Der übergeordnete Lauf 49433174152 war beim letzten Abruf noch in Abschlussverarbeitung.
+- FreeLLMAPI auf Railway: am 15.12. online, 1 laufende Instanz, keine gemeldeten Fehler; keine öffentliche Domain. Konfiguration enthält OPENROUTER_API_KEY und ENCRYPTION_KEY als Variablennamen, Werte nicht abgerufen. Kein persistentes Volume.
+- Railway: Testtarif, aktuelle Rechnung 0 USD, Guthaben 4,49 USD bei vorheriger Abfrage. Keine Garantie für kostenlosen Dauerbetrieb nach Testende.
+
+## Gesicherte Dateien
+- README.md: Einrichtungshinweise (Konfiguration noch nicht live verifiziert).
+- control_panel.py: lokaler barrierearmer Start-/Stopp-Prototyp; nicht bereitgestellt, nicht mit TalkBack geprüft, steuert MCP-Prozess, keine aktive Agentengruppe.
+- check_gateway.py: lesender Modellkatalog-Test mit Unified API Key; keine Inferenz. Noch nicht gegen produktive Instanz ausgeführt.
+- ../.github/workflows/thomas-free-install-test.yml: automatisierte Tests.
+
+## Nächster Schritt / Blocker
+Privaten erreichbaren Netzwerkpfad sowie einen FreeLLMAPI Unified API Key sicher bereitstellen; nicht mit dem vorhandenen OpenRouter-Schlüssel verwechseln und nicht in GitHub eintragen. Das offizielle FreeLLMAPI-Dashboard erzeugt den Unified Key. Vor produktiven Anfragen nur ausdrücklich kostenlose Modelle zulassen, kostenpflichtigen Fallback ausschließen, Anbieterlimits verifizieren. Danach echten Modellaufruf und Agentenzusammenarbeit nachweisen. Dauerbetrieb erst nach gesicherter Nullkosten-Grenze. TalkBack-Test und reale Server-Anbindung der Oberfläche fehlen. Kein öffentlicher Gateway-Zugang und keine kostenpflichtige Cloud-Bereitstellung eingerichtet.
+
+Quellen: https://github.com/tashfeenahmed/freellmapi/blob/main/docs/en/clients/01-agent-clients.md und https://github.com/thomasboos994-cpu/ruflo/actions/runs/49433174152
