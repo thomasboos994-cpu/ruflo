@@ -1,0 +1,20 @@
+name: Ruflo free installation test
+on:
+  push:
+    branches: [thomas-free-install-test]
+    paths: [.github/workflows/thomas-free-install-test.yml]
+  workflow_dispatch:
+permissions: {}
+jobs:
+  cli-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Install Ruflo and verify CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --version
+          npm install --prefix "$RUNNER_TEMP/ruflo-smoke" ruflo@latest --no-audit --no-fund
+          "$RUNNER_TEMP/ruflo-smoke/node_modules/.bin/ruflo" --version
+          "$RUNNER_TEMP/ruflo-smoke/node_modules/.bin/ruflo" --help
