@@ -18,3 +18,15 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/ruflo-smoke" ruflo@latest --no-audit --no-fund
           "$RUNNER_TEMP/ruflo-smoke/node_modules/.bin/ruflo" --version
           "$RUNNER_TEMP/ruflo-smoke/node_modules/.bin/ruflo" --help
+      - name: Initialize isolated test workspace
+        shell: bash
+        env:
+          CI: 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/ruflo-test-workspace"
+          cd "$RUNNER_TEMP/ruflo-test-workspace"
+          git init -q
+          timeout 120 "$RUNNER_TEMP/ruflo-smoke/node_modules/.bin/ruflo" init </dev/null
+          test -d .claude || test -d .claude-flow || test -d .ruflo
+          "$RUNNER_TEMP/ruflo-smoke/node_modules/.bin/ruflo" mcp --help
