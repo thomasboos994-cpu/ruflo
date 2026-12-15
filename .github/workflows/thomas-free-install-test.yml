@@ -14,7 +14,6 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          node --version
           npm install --prefix "$RUNNER_TEMP/ruflo-smoke" ruflo@latest --no-audit --no-fund
           "$RUNNER_TEMP/ruflo-smoke/node_modules/.bin/ruflo" --version
           "$RUNNER_TEMP/ruflo-smoke/node_modules/.bin/ruflo" --help
@@ -30,3 +29,60 @@ jobs:
           timeout 120 "$RUNNER_TEMP/ruflo-smoke/node_modules/.bin/ruflo" init </dev/null
           test -d .claude || test -d .claude-flow || test -d .ruflo
           "$RUNNER_TEMP/ruflo-smoke/node_modules/.bin/ruflo" mcp --help
+      - name: Verify MCP handshake and tool inventory
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/ruflo-test-workspace"
+          python3 - <<'PY'
+          import json, os, queue, subprocess, threading, time
+          exe = os.path.join(os.environ['RUNNER_TEMP'], 'ruflo-smoke/node_modules/.bin/ruflo')
+          p = subprocess.Popen([exe,'mcp','start'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
+          q = queue.Queue()
+          def reader():
+              for line in p.stdout:
+                  try: q.put(json.loads(line))
+                  except ValueError: pass
+          threading.Thread(target=reader, daemon=True).start()
+          def send(obj):
+              p.stdin.write(json.dumps(obj)+'\n'); p.stdin.flush()
+          def call(i, method, params):
+              send(dict(jsonrpc='2.0', id=i, method=method, params=params))
+              until=time.monotonic()+60
+              while time.monotonic()<until:
+                  msg=q.get(timeout=max(0.1,until-time.monotonic()))
+                  if msg.get('id')==i:
+                      assert 'error' not in msg, msg
+                      return msg['result']
+              raise TimeoutError(method)
+          try:
+              call(1,'initialize',dict(protocolVersion='2024-11-05',capabilities={},clientInfo=dict(name='zero-cost-test',version='1')))
+              send(dict(jsonrpc='2.0',method='notifications/initialized'))
+              tools=call(2,'tools/list',{})['tools']
+              assert tools, 'No tools exposed'
+              print('MCP tool count:',len(tools))
+              print('Agent/swarm tools:', [t['name'] for t in tools if 'agent' in t['name'] or 'swarm' in t['name']])
+          finally:
+              p.terminate()
+              try: p.wait(timeout=5)
+              except subprocess.TimeoutExpired: p.kill()
+          PY
+  gateway-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Check isolated FreeLLMAPI HTTP and authentication
+        shell: bash
+        run: |
+          set -euo pipefail
+          trap 'docker rm -f freellmapi-test >/dev/null 2>&1 || true' EXIT
+          docker run -d --name freellmapi-test -p 127.0.0.1:3001:3001 -e PORT=3001 -e ENCRYPTION_KEY="$(openssl rand -hex 32)" ghcr.io/tashfeenahmed/freellmapi:latest >/dev/null
+          ready=0
+          for i in $(seq 1 60); do
+            if curl -fsS --max-time 2 http://127.0.0.1:3001/ >/dev/null; then ready=1; break; fi
+            sleep 2
+          done
+          test "$ready" = 1
+          code=$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' http://127.0.0.1:3001/v1/models -H 'Authorization: Bearer intentionally-invalid-test-key')
+          echo "Invalid-key HTTP status: $code"
+          test "$code" = 401 || test "$code" = 403
+          echo "Gateway reachable; invalid credentials rejected; no inference calls made."
