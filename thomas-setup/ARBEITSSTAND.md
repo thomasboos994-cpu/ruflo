@@ -30,3 +30,7 @@ Quellen: https://github.com/tashfeenahmed/freellmapi/blob/main/docs/en/clients/0
 - Railway FreeLLMAPI online; Rechnung 0 USD, Testzeitraum endet laut Abfrage am 16.12.2026, 23:59:59 UTC. Keine neue Cloud-Bereitstellung.
 - Separater Test für Registrierung zweier Agenten und Schwarmstart/-stopp ohne Modellanfragen in `.github/workflows/thomas-offline-swarm-test.yml` eingerichtet, Commit 010f7ac55b4651d6070340291c6f992f009694b9. Ergebnis noch nicht bestätigt.
 - Produktiver Netzwerkpfad, Unified Key, kostenlose Modellfreigabe und sichere Dauerbetriebsbedingungen bleiben offen.
+
+- Run 49912133230 vollständig bestanden: zwei registrierte Agenten, gemeinsamer Status, kontrollierter Stopp. Keine Modellaufrufe.
+- Weiterer Test `thomas-mock-provider-test.yml` eingerichtet (Commit ebaa88ac72972b16a57b083e489ea06d2fb82424): lokale OpenAI-kompatible Simulation, zwei Agentenaufrufe und explizite Ergebnisübergabe, deaktivierte Ruflo-Fallbacks. Keine echten Provider-Schlüssel und keine echte KI-Inferenz. Testergebnis beim Einrichten noch offen.
+- Ruflo-Quellcode bestätigt OPENROUTER_BASE_URL ohne /v1 (Ruflo hängt /v1/chat/completions selbst an), OPENROUTER_API_KEY und RUFLO_PROVIDER=openrouter; produktive Konfiguration erst nach Kosten- und Schlüsselprüfung.
