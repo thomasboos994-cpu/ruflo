@@ -1,0 +1,90 @@
+name: Ruflo offline agent coordination test
+on:
+  push:
+    branches: [thomas-free-install-test]
+    paths: [.github/workflows/thomas-offline-swarm-test.yml]
+  workflow_dispatch:
+permissions: {}
+jobs:
+  swarm-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Install Ruflo and verify CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/ruflo-smoke" ruflo@latest --no-audit --no-fund
+          "$RUNNER_TEMP/ruflo-smoke/node_modules/.bin/ruflo" --version
+          "$RUNNER_TEMP/ruflo-smoke/node_modules/.bin/ruflo" --help
+      - name: Initialize isolated test workspace
+        shell: bash
+        env:
+          CI: 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/ruflo-test-workspace"
+          cd "$RUNNER_TEMP/ruflo-test-workspace"
+          git init -q
+          timeout 120 "$RUNNER_TEMP/ruflo-smoke/node_modules/.bin/ruflo" init </dev/null
+          test -d .claude || test -d .claude-flow || test -d .ruflo
+          "$RUNNER_TEMP/ruflo-smoke/node_modules/.bin/ruflo" mcp --help
+      - name: Verify MCP handshake and tool inventory
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/ruflo-test-workspace"
+          python3 - <<'PY'
+          import json, os, queue, subprocess, threading, time
+          exe = os.path.join(os.environ['RUNNER_TEMP'], 'ruflo-smoke/node_modules/.bin/ruflo')
+          env={k:v for k,v in os.environ.items() if not any(w in k.upper() for w in ('TOKEN','API_KEY','SECRET','PASSWORD','CREDENTIAL'))}
+          p = subprocess.Popen([exe,'mcp','start'], env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
+          q = queue.Queue()
+          def reader():
+              for line in p.stdout:
+                  try: q.put(json.loads(line))
+                  except ValueError: pass
+          threading.Thread(target=reader, daemon=True).start()
+          def send(obj):
+              p.stdin.write(json.dumps(obj)+'\n'); p.stdin.flush()
+          def call(i, method, params):
+              send(dict(jsonrpc='2.0', id=i, method=method, params=params))
+              until=time.monotonic()+60
+              while time.monotonic()<until:
+                  msg=q.get(timeout=max(0.1,until-time.monotonic()))
+                  if msg.get('id')==i:
+                      assert 'error' not in msg, msg
+                      return msg['result']
+              raise TimeoutError(method)
+          try:
+              call(1,'initialize',dict(protocolVersion='2024-11-05',capabilities={},clientInfo=dict(name='zero-cost-test',version='1')))
+              send(dict(jsonrpc='2.0',method='notifications/initialized'))
+              tools=call(2,'tools/list',{})['tools']
+              assert tools, 'No tools exposed'
+              print('MCP tool count:',len(tools))
+              print('Agent/swarm tools:', [t['name'] for t in tools if 'agent' in t['name'] or 'swarm' in t['name']])
+              def tool(i,name,args):
+                  out=call(i,'tools/call',dict(name=name,arguments=args))
+                  assert not out.get('isError'), out
+                  data=out.get('structuredContent')
+                  if not isinstance(data,dict):
+                      data=json.loads(next(c['text'] for c in out['content'] if c['type']=='text'))
+                  assert data.get('success') is not False, data
+                  return data
+              swarm=tool(3,'swarm_init',dict(topology='mesh',maxAgents=2,config=dict(autoScaling=False)))
+              sid=swarm['swarmId']
+              try:
+                  for i,role in enumerate(['coder','tester'],4):
+                      tool(i,'agent_spawn',dict(agentType=role,agentId='offline-'+role,swarmId=sid,model='offline-test-only'))
+                  s=tool(6,'swarm_status',dict(swarmId=sid))
+                  assert s['status']=='running' and s['agentCount']==2,s
+                  print('Two agent registrations confirmed; no model execution.')
+              finally:
+                  tool(7,'swarm_shutdown',dict(swarmId=sid,graceful=True))
+              s=tool(8,'swarm_status',dict(swarmId=sid))
+              assert s['status']=='terminated',s
+              print('Swarm shutdown confirmed.')
+          finally:
+              p.terminate()
+              try: p.wait(timeout=5)
+              except subprocess.TimeoutExpired: p.kill()
+          PY
