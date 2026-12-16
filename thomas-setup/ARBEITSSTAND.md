@@ -24,3 +24,9 @@ Vorgabe: 0 Euro, keine neuen kostenpflichtigen Dienste, Bedienung deutsch und Ta
 Privaten erreichbaren Netzwerkpfad sowie einen FreeLLMAPI Unified API Key sicher bereitstellen; nicht mit dem vorhandenen OpenRouter-Schlüssel verwechseln und nicht in GitHub eintragen. Das offizielle FreeLLMAPI-Dashboard erzeugt den Unified Key. Vor produktiven Anfragen nur ausdrücklich kostenlose Modelle zulassen, kostenpflichtigen Fallback ausschließen, Anbieterlimits verifizieren. Danach echten Modellaufruf und Agentenzusammenarbeit nachweisen. Dauerbetrieb erst nach gesicherter Nullkosten-Grenze. TalkBack-Test und reale Server-Anbindung der Oberfläche fehlen. Kein öffentlicher Gateway-Zugang und keine kostenpflichtige Cloud-Bereitstellung eingerichtet.
 
 Quellen: https://github.com/tashfeenahmed/freellmapi/blob/main/docs/en/clients/01-agent-clients.md und https://github.com/thomasboos994-cpu/ruflo/actions/runs/49433174152
+
+## Fortschritt 16.12.2026
+- Run 49433688151 vollständig erfolgreich.
+- Railway FreeLLMAPI online; Rechnung 0 USD, Testzeitraum endet laut Abfrage am 16.12.2026, 23:59:59 UTC. Keine neue Cloud-Bereitstellung.
+- Separater Test für Registrierung zweier Agenten und Schwarmstart/-stopp ohne Modellanfragen in `.github/workflows/thomas-offline-swarm-test.yml` eingerichtet, Commit 010f7ac55b4651d6070340291c6f992f009694b9. Ergebnis noch nicht bestätigt.
+- Produktiver Netzwerkpfad, Unified Key, kostenlose Modellfreigabe und sichere Dauerbetriebsbedingungen bleiben offen.
