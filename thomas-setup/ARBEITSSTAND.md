@@ -45,3 +45,7 @@ LSX AUREON, Miner, Presale aus Arbeitsplanung gestrichen; Quellcode erhalten. Al
 - Neuer isolierter echter lokaler Modelltest mit Qwen2.5 0.5B über Ollama und FreeLLMAPI, ohne zahlungspflichtige Modell-API: Commit 095642a9f753a76bdf93e43558113e67513708e8. Ergebnis noch offen. Keine produktive Anbindung oder Dauerbetrieb bestätigt.
 
 - Erster lokaler Modelltest 50029018650: Modell-Download, Gateway-Start, Dashboard-Anmeldung und authentifizierte Modellliste erreicht; Test fehlgeschlagen, da die erwartete Modell-ID in der Liste fehlte. Noch keine Inferenz nachgewiesen. Überarbeiteter Test 57d74094e51c6f723eb64cca5834ab2c932b2f86 prüft zusätzlich den Anzeigenamen, Verfügbarkeit und liefert Diagnose zur Modellliste. Keine echten Provider-Zugangsdaten verwendet.
+
+- Zweiter lokaler Modelltest 50029993955: fehlgeschlagen mit HTTP 401 bei `/api/auth/login` der isolierten Testinstanz. Produktiver Railway-Dienst unverändert online.
+- Dritter Test 50030541917: gestartet, Commit 3149b1d1ce73da1961db66e18f30acc897ab2903. Prüft zuerst direkte lokale Ollama-Inferenz und dann Gateway-Anmeldung, Unified Key, Katalog und expliziten Modellaufruf. Zugangsdaten werden nicht ausgegeben; keine bezahlten Provider aktiviert. Ergebnis noch offen.
+- Arbeitsweise: Rückfragen nur bei notwendiger Mitwirkung. Keine neuen Kosten und keine Änderung der produktiven Instanz ohne sichere Zugangs- und Kostenprüfung.
