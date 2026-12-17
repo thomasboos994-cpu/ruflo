@@ -43,3 +43,5 @@ LSX AUREON, Miner, Presale aus Arbeitsplanung gestrichen; Quellcode erhalten. Al
 - Simulierte Ergebnisübergabe zweier Agenten: Run 49912734682 erfolgreich.
 - FreeLLMAPI online; Railway meldet 0 USD Rechnung, Testtarif ohne zahlungspflichtiges Abo, Abrechnungszeitraum endet laut aktueller Abfrage 17.12.2026 UTC. Kein zusätzlicher Cloud-Dienst gestartet.
 - Neuer isolierter echter lokaler Modelltest mit Qwen2.5 0.5B über Ollama und FreeLLMAPI, ohne zahlungspflichtige Modell-API: Commit 095642a9f753a76bdf93e43558113e67513708e8. Ergebnis noch offen. Keine produktive Anbindung oder Dauerbetrieb bestätigt.
+
+- Erster lokaler Modelltest 50029018650: Modell-Download, Gateway-Start, Dashboard-Anmeldung und authentifizierte Modellliste erreicht; Test fehlgeschlagen, da die erwartete Modell-ID in der Liste fehlte. Noch keine Inferenz nachgewiesen. Überarbeiteter Test 57d74094e51c6f723eb64cca5834ab2c932b2f86 prüft zusätzlich den Anzeigenamen, Verfügbarkeit und liefert Diagnose zur Modellliste. Keine echten Provider-Zugangsdaten verwendet.
