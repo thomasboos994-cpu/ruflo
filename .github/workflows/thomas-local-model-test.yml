@@ -29,20 +29,23 @@ jobs:
           docker network disconnect bridge local-ollama
           export TEST_PASSWORD="$(openssl rand -hex 24)"
           echo "::add-mask::$TEST_PASSWORD"
-          export FREEAPI_CONFIG_JSON="$(python3 - <<'PY'
+          FREEAPI_CONFIG_JSON="$(python3 - <<'PY'
           import json,os
-          print(json.dumps({"admin":{"email":"local-test@example.com","password":os.environ["TEST_PASSWORD"]},"customProviders":[{"baseUrl":"http://local-ollama:11434/v1","label":"Local test Ollama","models":[{"model":"qwen2.5:0.5b","displayName":"Local Qwen 0.5B","fallbackEnabled":true}]}]}))
+          print(json.dumps({"admin":{"email":"local-test@example.com","password":os.environ["TEST_PASSWORD"]},"customProviders":[{"baseUrl":"http://local-ollama:11434/v1","label":"Local test Ollama","models":[{"model":"qwen2.5:0.5b","displayName":"Local Qwen 0.5B"}]}]}))
           PY
           )"
+          test -n "$FREEAPI_CONFIG_JSON"
+          export FREEAPI_CONFIG_JSON
+          python3 -c 'import json, os; c=json.loads(os.environ["FREEAPI_CONFIG_JSON"]); assert c["admin"]["password"] and c["customProviders"][0]["models"][0]["model"] == "qwen2.5:0.5b"'
           docker run -d --name local-freeapi --network local-ai-test -p 127.0.0.1:3001:3001 -e PORT=3001 -e ENCRYPTION_KEY="$(openssl rand -hex 32)" -e FREEAPI_CONFIG_JSON ghcr.io/tashfeenahmed/freellmapi@sha256:49839d113a61fa987d7d7cf8a85a9baaacb23d0405fbe600183c8a33c1cb7158 >/dev/null
           ready=0
           for i in $(seq 1 90); do
             if curl -fsS --max-time 2 http://127.0.0.1:3001/api/auth/status >/dev/null; then ready=1; break; fi
             sleep 2
           done
-          test "$ready" = 1
+          test "$ready" = 1 || { echo "Gateway did not finish test account setup."; exit 1; }
           python3 - <<'PY'
-          import json, os, urllib.request, urllib.error, time
+          import json, os, re, urllib.request, urllib.error
           base="http://127.0.0.1:3001"
           def call(path, body=None, token=None):
               headers={"Content-Type":"application/json"}
@@ -57,7 +60,7 @@ jobs:
           status=call("/api/auth/status")
           print("Authentication status fields:",sorted(status.keys()),flush=True)
           print("Boolean status fields:",{k:v for k,v in status.items() if isinstance(v,bool)},flush=True)
-          time.sleep(2)
+          assert status.get("needsSetup") is False, "Gateway is still unconfigured"
           session=call("/api/auth/login",{"email":"local-test@example.com","password":os.environ["TEST_PASSWORD"]})["token"]
           print("Test account login succeeded.",flush=True)
           key=call("/api/settings/api-key",token=session)["apiKey"]
@@ -72,7 +75,7 @@ jobs:
           model=candidates[0]["id"]
           response=call("/v1/chat/completions",{"model":model,"messages":[{"role":"user","content":"Answer briefly: what is 2 + 2?"}],"max_tokens":32,"temperature":0},key)
           answer=response["choices"][0]["message"]["content"]
-          assert answer and answer.strip(),"Empty model response"
+          assert isinstance(answer, str) and re.search(r"\b(?:4|four)\b", answer, re.IGNORECASE), "Local model did not return the expected arithmetic answer"
           print("Authenticated local model inference through FreeLLMAPI succeeded:",model)
           print("No paid provider credentials supplied.")
           PY
