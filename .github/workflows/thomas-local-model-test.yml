@@ -22,6 +22,9 @@ jobs:
             sleep 2
           done
           docker exec local-ollama ollama pull qwen2.5:0.5b
+          docker exec local-ollama ollama run qwen2.5:0.5b "Answer briefly: 2+2" > "$RUNNER_TEMP/local-answer.txt"
+          test -s "$RUNNER_TEMP/local-answer.txt"
+          echo "Direct local inference confirmed."
           docker network connect local-ai-test local-ollama
           docker network disconnect bridge local-ollama
           export TEST_PASSWORD="$(openssl rand -hex 24)"
@@ -31,24 +34,34 @@ jobs:
           print(json.dumps({"admin":{"email":"local-test@example.com","password":os.environ["TEST_PASSWORD"]},"customProviders":[{"baseUrl":"http://local-ollama:11434/v1","label":"Local test Ollama","models":[{"model":"qwen2.5:0.5b","displayName":"Local Qwen 0.5B","fallbackEnabled":true}]}]}))
           PY
           )"
-          docker run -d --name local-freeapi --network local-ai-test -p 127.0.0.1:3001:3001 -e PORT=3001 -e ENCRYPTION_KEY="$(openssl rand -hex 32)" -e FREEAPI_CONFIG_JSON ghcr.io/tashfeenahmed/freellmapi:latest >/dev/null
+          docker run -d --name local-freeapi --network local-ai-test -p 127.0.0.1:3001:3001 -e PORT=3001 -e ENCRYPTION_KEY="$(openssl rand -hex 32)" -e FREEAPI_CONFIG_JSON ghcr.io/tashfeenahmed/freellmapi@sha256:49839d113a61fa987d7d7cf8a85a9baaacb23d0405fbe600183c8a33c1cb7158 >/dev/null
           ready=0
           for i in $(seq 1 90); do
-            if curl -fsS --max-time 2 http://127.0.0.1:3001/ >/dev/null; then ready=1; break; fi
+            if curl -fsS --max-time 2 http://127.0.0.1:3001/api/auth/status >/dev/null; then ready=1; break; fi
             sleep 2
           done
           test "$ready" = 1
           python3 - <<'PY'
-          import json, os, urllib.request
+          import json, os, urllib.request, urllib.error, time
           base="http://127.0.0.1:3001"
           def call(path, body=None, token=None):
               headers={"Content-Type":"application/json"}
               if token: headers["Authorization"]="Bearer "+token
               req=urllib.request.Request(base+path,data=None if body is None else json.dumps(body).encode(),headers=headers)
-              with urllib.request.urlopen(req,timeout=180) as res:
-                  return json.load(res)
+              try:
+                  with urllib.request.urlopen(req,timeout=180) as res:
+                      return json.load(res)
+              except urllib.error.HTTPError as e:
+                  print("HTTP failure:",path,e.code,flush=True)
+                  raise
+          status=call("/api/auth/status")
+          print("Authentication status fields:",sorted(status.keys()),flush=True)
+          print("Boolean status fields:",{k:v for k,v in status.items() if isinstance(v,bool)},flush=True)
+          time.sleep(2)
           session=call("/api/auth/login",{"email":"local-test@example.com","password":os.environ["TEST_PASSWORD"]})["token"]
+          print("Test account login succeeded.",flush=True)
           key=call("/api/settings/api-key",token=session)["apiKey"]
+          print("Unified key obtained without printing it.",flush=True)
           models=call("/v1/models",token=key)["data"]
           candidates=[m for m in models if "qwen2.5:0.5b" in m.get("id","").lower() or "local qwen 0.5b" in m.get("name","").lower()]
           print("Local model catalog matches:",[(m.get("id"),m.get("name"),m.get("owned_by"),m.get("available")) for m in candidates])
