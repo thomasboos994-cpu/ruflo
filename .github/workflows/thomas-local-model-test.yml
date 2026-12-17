@@ -1,0 +1,59 @@
+name: FreeLLMAPI local model test
+on:
+  push:
+    branches: [thomas-free-install-test]
+    paths: [.github/workflows/thomas-local-model-test.yml]
+  workflow_dispatch:
+permissions: {}
+jobs:
+  local-model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - name: Start local model and isolated gateway
+        shell: bash
+        run: |
+          set -euo pipefail
+          trap 'docker rm -f local-freeapi local-ollama >/dev/null 2>&1 || true; docker network rm local-ai-test >/dev/null 2>&1 || true' EXIT
+          docker network create local-ai-test
+          docker run -d --name local-ollama --network local-ai-test ollama/ollama:latest
+          for i in $(seq 1 60); do
+            if docker exec local-ollama ollama list >/dev/null 2>&1; then break; fi
+            sleep 2
+          done
+          docker exec local-ollama ollama pull qwen2.5:0.5b
+          export TEST_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$TEST_PASSWORD"
+          export FREEAPI_CONFIG_JSON="$(python3 - <<'PY'
+          import json,os
+          print(json.dumps({"admin":{"email":"local-test@example.com","password":os.environ["TEST_PASSWORD"]},"customProviders":[{"baseUrl":"http://local-ollama:11434/v1","label":"Local test Ollama","models":[{"model":"qwen2.5:0.5b","displayName":"Local Qwen 0.5B"}]}]}))
+          PY
+          )"
+          docker run -d --name local-freeapi --network local-ai-test -p 127.0.0.1:3001:3001 -e PORT=3001 -e ENCRYPTION_KEY="$(openssl rand -hex 32)" -e FREEAPI_CONFIG_JSON ghcr.io/tashfeenahmed/freellmapi:latest >/dev/null
+          ready=0
+          for i in $(seq 1 90); do
+            if curl -fsS --max-time 2 http://127.0.0.1:3001/ >/dev/null; then ready=1; break; fi
+            sleep 2
+          done
+          test "$ready" = 1
+          python3 - <<'PY'
+          import json, os, urllib.request
+          base="http://127.0.0.1:3001"
+          def call(path, body=None, token=None):
+              headers={"Content-Type":"application/json"}
+              if token: headers["Authorization"]="Bearer "+token
+              req=urllib.request.Request(base+path,data=None if body is None else json.dumps(body).encode(),headers=headers)
+              with urllib.request.urlopen(req,timeout=180) as res:
+                  return json.load(res)
+          session=call("/api/auth/login",{"email":"local-test@example.com","password":os.environ["TEST_PASSWORD"]})["token"]
+          key=call("/api/settings/api-key",token=session)["apiKey"]
+          models=call("/v1/models",token=key)["data"]
+          ids=[m["id"] for m in models if "qwen2.5:0.5b" in m.get("id","")]
+          assert ids,"Local model not found in gateway catalog"
+          model=ids[0]
+          response=call("/v1/chat/completions",{"model":model,"messages":[{"role":"user","content":"Answer briefly: what is 2 + 2?"}],"max_tokens":32,"temperature":0},key)
+          answer=response["choices"][0]["message"]["content"]
+          assert answer and answer.strip(),"Empty model response"
+          print("Authenticated local model inference through FreeLLMAPI succeeded:",model)
+          print("No paid provider credentials supplied.")
+          PY
