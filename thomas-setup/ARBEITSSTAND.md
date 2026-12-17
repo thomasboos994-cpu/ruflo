@@ -34,3 +34,12 @@ Quellen: https://github.com/tashfeenahmed/freellmapi/blob/main/docs/en/clients/0
 - Run 49912133230 vollständig bestanden: zwei registrierte Agenten, gemeinsamer Status, kontrollierter Stopp. Keine Modellaufrufe.
 - Weiterer Test `thomas-mock-provider-test.yml` eingerichtet (Commit ebaa88ac72972b16a57b083e489ea06d2fb82424): lokale OpenAI-kompatible Simulation, zwei Agentenaufrufe und explizite Ergebnisübergabe, deaktivierte Ruflo-Fallbacks. Keine echten Provider-Schlüssel und keine echte KI-Inferenz. Testergebnis beim Einrichten noch offen.
 - Ruflo-Quellcode bestätigt OPENROUTER_BASE_URL ohne /v1 (Ruflo hängt /v1/chat/completions selbst an), OPENROUTER_API_KEY und RUFLO_PROVIDER=openrouter; produktive Konfiguration erst nach Kosten- und Schlüsselprüfung.
+
+## Arbeitsauftrag 17.12.2026
+1. Priorität 1: Ruflo mit FreeLLMAPI produktiv verbinden und ausschließlich kostenlose KI-Modelle einrichten.
+2. Anschließend AgentReach, Cloud Code (genaue Produktidentität prüfen) und Freebuf prüfen und kostenlos einrichten.
+3. Abschließend Gesamtsimulation mit Nachweisen durchführen.
+LSX AUREON, Miner, Presale aus Arbeitsplanung gestrichen; Quellcode erhalten. Alte Aufgaben sind deaktiviert; keine Löschfunktion für Aufgaben verfügbar. THOMAS/Jarvis gehört nicht zu diesem Arbeitsauftrag.
+- Simulierte Ergebnisübergabe zweier Agenten: Run 49912734682 erfolgreich.
+- FreeLLMAPI online; Railway meldet 0 USD Rechnung, Testtarif ohne zahlungspflichtiges Abo, Abrechnungszeitraum endet laut aktueller Abfrage 17.12.2026 UTC. Kein zusätzlicher Cloud-Dienst gestartet.
+- Neuer isolierter echter lokaler Modelltest mit Qwen2.5 0.5B über Ollama und FreeLLMAPI, ohne zahlungspflichtige Modell-API: Commit 095642a9f753a76bdf93e43558113e67513708e8. Ergebnis noch offen. Keine produktive Anbindung oder Dauerbetrieb bestätigt.
